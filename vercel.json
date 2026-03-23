@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/itau-minhas-vantagens.html" }
+  ]
+}

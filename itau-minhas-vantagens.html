@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Itaú – Minhas Vantagens</title>
+  <style>
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #c5cace;
+      display: flex;
+      justify-content: center;
+      font-family: 'Itau Display', Arial, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Screen wrapper ─────────────────────────────────── */
+    .screen {
+      width: 360px;
+      height: 100vh;
+      background: #eaeef1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Nav ────────────────────────────────────────────── */
+    .nav {
+      flex-shrink: 0;
+      background: #eaeef1;
+      height: 53px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 50;
+    }
+    .nav img { display: block; }
+
+    /* ── Scroll content ─────────────────────────────────── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* ── Orange level card ──────────────────────────────── */
+    .nivel-card {
+      width: 312px;
+      background: #ff6200;
+      border-radius: 12px;
+      padding: 24px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* header row: text + chevron */
+    .nivel-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+    }
+    .nivel-text {
+      flex: 1 0 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* icon row: badge + 2 avatar circles */
+    .icon-row {
+      display: flex;
+      align-items: flex-start;
+      padding-right: 6px;
+      margin-bottom: 1px;
+    }
+    .badge-wrap {
+      display: inline-grid;
+      grid-template-columns: max-content;
+      grid-template-rows: max-content;
+      place-items: start;
+      position: relative;
+      margin-right: -6px;
+      z-index: 3;
+    }
+    .badge-img-layer {
+      grid-column: 1; grid-row: 1;
+      width: 24px; height: 25px;
+      -webkit-mask-image: var(--badge-mask);
+      mask-image: var(--badge-mask);
+      -webkit-mask-size: 24px 25px;
+      mask-size: 24px 25px;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      position: relative;
+    }
+    .badge-img-layer img { width: 100%; height: 100%; display: block; }
+    .badge-num {
+      grid-column: 1; grid-row: 1;
+      margin-left: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17.5px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 22.5px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .ellipse-avatar {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin-right: -6px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .ellipse-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .nivel-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 24px;
+    }
+    .nivel-subtitle {
+      font-size: 14px;
+      font-weight: 400;
+      color: #fff;
+      line-height: 18px;
+      letter-spacing: 0.28px;
+    }
+
+    /* SVG chevron */
+    .chevron {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+    .chevron svg {
+      display: block;
+      transition: transform 0.3s ease;
+      transform: rotate(90deg); /* collapsed → points down */
+    }
+    .nivel-card[aria-expanded="true"] .chevron svg {
+      transform: rotate(-90deg); /* expanded → points up */
+    }
+
+    /* ── Expanded benefits panel ─────────────────────────── */
+    .expanded-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.35s ease;
+    }
+    .nivel-card[aria-expanded="true"] .expanded-panel {
+      grid-template-rows: 1fr;
+    }
+    .expanded-panel-inner {
+      overflow: hidden;
+    }
+    .expanded-benefits {
+      padding-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* benefit card (inside orange) */
+    .benefit-card {
+      background: #ff6200;
+      border: 1px solid #fff;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+    .benefit-avatar {
+      width: 44px; height: 44px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .benefit-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .benefit-info { flex: 1 0 0; min-width: 0; }
+    .benefit-name {
+      font-size: 14px; font-weight: 400;
+      color: #fff;
+      line-height: 18px; letter-spacing: 0.28px;
+      white-space: nowrap;
+    }
+    .benefit-desc {
+      font-size: 14px; font-weight: 400;
+      color: #ffe7ca;
+      line-height: 18px; letter-spacing: 0.28px;
+    }
+
+    /* "ou" inside orange card */
+    .ou-orange {
+      height: 40px;
+      margin: -8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 10;
+    }
+    .ou-badge-orange {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: #ffe7ca;
+      border: 5.768px solid #ff6200;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ou-badge-orange span {
+      font-size: 14px; font-weight: 700;
+      color: #ff6200; line-height: 1;
+      margin-top: 1px;
+    }
+
+    /* ── Cards section ───────────────────────────────────── */
+    .cards-section { width: 312px; }
+    .section-title { margin-bottom: 24px; }
+    .section-label {
+      font-size: 16px; font-weight: 400;
+      color: #4c4c4c; line-height: 24px;
+    }
+    .section-heading {
+      font-size: 20px; font-weight: 700;
+      color: #000; line-height: 24px;
+    }
+
+    /* list card */
+    .list-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+    .list-card.disabled { background: #d1d8dd; }
+
+    /* avatar in list cards */
+    .list-avatar {
+      width: 44px; height: 44px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+      background: #fff;
+    }
+    .list-avatar img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    /* bg + logo layering */
+    .list-avatar .logo { z-index: 1; }
+
+    .list-info { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .list-name {
+      font-size: 14px; font-weight: 400;
+      color: #000; line-height: 18px; letter-spacing: 0.28px;
+      white-space: nowrap;
+    }
+    .list-name.dim { color: #8d959b; }
+    .list-desc {
+      font-size: 14px; font-weight: 400;
+      color: #717686; line-height: 18px; letter-spacing: 0.28px;
+    }
+    .list-desc.dim { color: #8d959b; }
+
+    /* tag sazonal */
+    .tag-sazonal {
+      display: inline-flex; align-items: center;
+      background: #ff6200; border-radius: 3px;
+      padding: 0 8px; height: 26px; width: fit-content;
+    }
+    .tag-sazonal span {
+      font-size: 12px; font-weight: 400;
+      color: #fff; line-height: 16px; letter-spacing: 0.24px;
+      white-space: nowrap;
+    }
+
+    /* tag indisponível */
+    .tag-unavail {
+      display: flex; align-items: center; gap: 7px;
+      padding-top: 1px;
+    }
+    .tag-unavail img { width: 12px; height: 12px; display: block; flex-shrink: 0; }
+    .tag-unavail span {
+      font-size: 12px; font-weight: 400;
+      color: #de0000; line-height: 16px; letter-spacing: 0.24px;
+    }
+
+    /* arrow icons in list cards */
+    .card-arrow {
+      width: 12px; height: 16px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-arrow svg { display: block; flex-shrink: 0; }
+
+    /* "ou" between list cards */
+    .ou-wrap {
+      height: 40px;
+      margin: -8px 0;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      z-index: 10;
+    }
+    .ou-badge {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: #2b374a;
+      border: 5.768px solid #eaeef1;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ou-badge span {
+      font-size: 14px; font-weight: 700;
+      color: #fff; line-height: 1;
+      margin-top: 1px;
+    }
+
+    /* ── Atendimento ─────────────────────────────────────── */
+    .atendimento-section { width: 312px; display: flex; flex-direction: column; gap: 22px; }
+    .atendimento-label {
+      font-size: 16px; font-weight: 700;
+      color: #717686; line-height: 24px;
+    }
+    .atendimento-card {
+      background: #fff;
+      border-radius: 16px; padding: 20px;
+    }
+    .atendimento-row {
+      display: flex; align-items: center;
+      gap: 0; min-height: 56px;
+    }
+    .atendimento-icon { width: 20px; height: 20px; flex-shrink: 0; margin-right: 18px; }
+    .atendimento-icon img { width: 100%; height: 100%; display: block; }
+    .atendimento-info { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .atendimento-title {
+      font-size: 14px; font-weight: 400;
+      color: #000; line-height: 18px; letter-spacing: 0.28px; white-space: nowrap;
+    }
+    .atendimento-sub {
+      font-size: 14px; font-weight: 400;
+      color: #717686; line-height: 18px; letter-spacing: 0.28px;
+    }
+    .atendimento-arrow { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .atendimento-arrow svg { display: block; }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    .footer { width: 312px; }
+    .footer p { font-size: 12px; font-weight: 400; color: #717686; line-height: 16px; letter-spacing: 0.24px; }
+  </style>
+</head>
+<body>
+<div class="screen">
+
+  <!-- ── Navigation ── -->
+  <nav class="nav">
+    <div style="display:flex;align-items:center;gap:20px;">
+      <img src="https://www.figma.com/api/mcp/asset/7caad7b7-2ddc-4813-a809-477276b75e87" width="20" height="20" alt="Voltar" />
+    </div>
+    <img src="https://www.figma.com/api/mcp/asset/84a2e573-afe7-4baa-80df-54f1e027689e" width="20" height="20" alt="Carteira" />
+  </nav>
+
+  <!-- ── Content ── -->
+  <div class="content">
+
+    <!-- ── Nível 6 Card ── -->
+    <div class="nivel-card" id="nivelCard" aria-expanded="true" onclick="toggleNivel()">
+
+      <!-- Header -->
+      <div class="nivel-header">
+        <div class="nivel-text">
+
+          <!-- Badge row -->
+          <div class="icon-row">
+            <!-- Level badge (mask + fill) -->
+            <div class="badge-wrap" style="--badge-mask: url('https://www.figma.com/api/mcp/asset/dc71cf32-b77f-47d3-b7a2-f08c3c5647c0');">
+              <div class="badge-img-layer">
+                <img src="https://www.figma.com/api/mcp/asset/c68faf5a-f1eb-48ac-afcc-b80ae222b55d" alt="" />
+              </div>
+              <div class="badge-num">6</div>
+            </div>
+            <!-- Ellipse avatars -->
+            <div class="ellipse-avatar" style="z-index:2;">
+              <img src="https://www.figma.com/api/mcp/asset/cb19c860-b60e-4eaf-806e-a0c8ad61d9e3" alt="" />
+            </div>
+            <div class="ellipse-avatar" style="z-index:1;">
+              <img src="https://www.figma.com/api/mcp/asset/5158ff7e-13b7-454c-b106-6b85b2234bcd" alt="" />
+            </div>
+          </div>
+
+          <div class="nivel-title">Você alcançou o Nível 6!</div>
+          <div class="nivel-subtitle">Benefícios extras exclusivos liberados para você, clique aqui e confira.</div>
+        </div>
+
+        <!-- Chevron (SVG inline — vetorial) -->
+        <div class="chevron">
+          <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1.5 1.5L5.5 6L1.5 10.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Expanded benefits -->
+      <div class="expanded-panel">
+        <div class="expanded-panel-inner">
+          <div class="expanded-benefits">
+
+            <!-- Grand Cru -->
+            <div class="benefit-card">
+              <div class="benefit-avatar">
+                <img src="https://www.figma.com/api/mcp/asset/e0f61265-199d-4d03-a118-b23b84da5441" alt="Grand Cru" />
+              </div>
+              <div class="benefit-info">
+                <div class="benefit-name">Grand Cru</div>
+                <div class="benefit-desc">R$400 reais de crédito e frete grátis para degustar vinhos Grand Cru no Itaú Shop</div>
+              </div>
+              <div class="card-arrow">
+                <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M1 1L5 5L1 9" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- ou (orange style) -->
+            <div class="ou-orange">
+              <div class="ou-badge-orange"><span>ou</span></div>
+            </div>
+
+            <!-- Revista Forbes -->
+            <div class="benefit-card">
+              <div class="benefit-avatar">
+                <img src="https://www.figma.com/api/mcp/asset/cecbed45-ac21-4c2c-bc9b-fac27f711a0d" alt="Revista Forbes" />
+              </div>
+              <div class="benefit-info">
+                <div class="benefit-name">Revista Forbes</div>
+                <div class="benefit-desc">Um ano de Revista Forbes para inspirar suas próximas conquistas</div>
+              </div>
+              <div class="card-arrow">
+                <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M1 1L5 5L1 9" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div><!-- /nivel-card -->
+
+    <!-- ── Minhas Vantagens ── -->
+    <div class="cards-section">
+      <div class="section-title">
+        <div class="section-label">Minhas Vantagens</div>
+        <div class="section-heading">Escolha novos benefícios todo mês</div>
+      </div>
+
+      <!-- Uber -->
+      <div class="list-card">
+        <div class="list-avatar">
+          <img src="https://www.figma.com/api/mcp/asset/ffae78eb-94fa-4af3-9b77-a3cac549cd76" alt="" />
+          <img class="logo" src="https://www.figma.com/api/mcp/asset/e06c6e6b-917f-41cc-94fa-fcfd80d49cfe" alt="Uber" />
+        </div>
+        <div class="list-info">
+          <div class="list-name">Uber</div>
+          <div class="list-desc">R$ 25 de crédito para viagens com a Uber</div>
+        </div>
+        <div class="card-arrow">
+          <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 1L5 5L1 9" stroke="#2b374a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="ou-wrap"><div class="ou-badge"><span>ou</span></div></div>
+
+      <!-- Grand Cru (disabled) -->
+      <div class="list-card disabled">
+        <div class="list-avatar">
+          <img src="https://www.figma.com/api/mcp/asset/ffae78eb-94fa-4af3-9b77-a3cac549cd76" alt="" />
+          <img class="logo" src="https://www.figma.com/api/mcp/asset/9dfc7039-53b0-4c86-ba27-7c708e36b92e" alt="Grand Cru" />
+        </div>
+        <div class="list-info">
+          <div class="list-name dim">Grand Cru</div>
+          <div class="list-desc dim">R$70 reais de crédito e frete grátis para degustar vinhos Grand Cru no Itaú Shop</div>
+          <div class="tag-unavail">
+            <img src="https://www.figma.com/api/mcp/asset/dacdf0ed-1467-4f61-a308-790243696b50" alt="" />
+            <span>Reposição em 24 horas</span>
+          </div>
+        </div>
+        <div class="card-arrow">
+          <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 1L5 5L1 9" stroke="#8d959b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="ou-wrap"><div class="ou-badge"><span>ou</span></div></div>
+
+      <!-- Café Orfeu -->
+      <div class="list-card">
+        <div class="list-avatar">
+          <img src="https://www.figma.com/api/mcp/asset/ffae78eb-94fa-4af3-9b77-a3cac549cd76" alt="" />
+          <img class="logo" src="https://www.figma.com/api/mcp/asset/4bf110d3-7795-4c59-8359-64249731a2f6" alt="Café Orfeu" />
+        </div>
+        <div class="list-info">
+          <div class="list-name">Café Orfeu</div>
+          <div class="list-desc">R$ 30 de crédito para aproveitar produtos Café Orfeu</div>
+        </div>
+        <div class="card-arrow">
+          <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 1L5 5L1 9" stroke="#2b374a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="ou-wrap"><div class="ou-badge"><span>ou</span></div></div>
+
+      <!-- iFood -->
+      <div class="list-card">
+        <div class="list-avatar">
+          <img src="https://www.figma.com/api/mcp/asset/ffae78eb-94fa-4af3-9b77-a3cac549cd76" alt="" />
+          <img class="logo" src="https://www.figma.com/api/mcp/asset/157cd00d-919e-4d7b-ae58-d138a1708dcf" alt="iFood" />
+        </div>
+        <div class="list-info">
+          <div class="list-name">iFood</div>
+          <div class="list-desc">R$ 25 de crédito para pedidos no iFood</div>
+        </div>
+        <div class="card-arrow">
+          <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 1L5 5L1 9" stroke="#2b374a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="ou-wrap"><div class="ou-badge"><span>ou</span></div></div>
+
+      <!-- Granado -->
+      <div class="list-card">
+        <div class="list-avatar">
+          <img src="https://www.figma.com/api/mcp/asset/ffae78eb-94fa-4af3-9b77-a3cac549cd76" alt="" />
+          <img class="logo" src="https://www.figma.com/api/mcp/asset/cbc40679-a9ad-4360-af7b-22155600f3a9" alt="Granado" />
+        </div>
+        <div class="list-info">
+          <div class="tag-sazonal"><span>De 01/02 a 31/02</span></div>
+          <div class="list-name">Granado</div>
+          <div class="list-desc">R$ 80 de crédito para aproveitar produtos Granado</div>
+        </div>
+        <div class="card-arrow">
+          <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 1L5 5L1 9" stroke="#2b374a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </div><!-- /cards-section -->
+
+    <!-- ── Atendimento ── -->
+    <div class="atendimento-section">
+      <div class="atendimento-label">Atendimento</div>
+      <div class="atendimento-card">
+        <div class="atendimento-row">
+          <div class="atendimento-icon">
+            <img src="https://www.figma.com/api/mcp/asset/8ad4efe3-ad75-4a42-8e53-21e217074e9a" alt="" />
+          </div>
+          <div class="atendimento-info">
+            <div class="atendimento-title">Ainda tem dúvidas?</div>
+            <div class="atendimento-sub">Fale com nosso parceiro Yetz</div>
+          </div>
+          <div class="atendimento-arrow">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M1 1L5 5L1 9" stroke="#2b374a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Footer ── -->
+    <div class="footer">
+      <p>YETZ LTDA | CNPJ: 28.325.166/0001-05 | 2025</p>
+      <p>Todos os direitos reservados</p>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /screen -->
+
+<script>
+  function toggleNivel() {
+    var card = document.getElementById('nivelCard');
+    var isOpen = card.getAttribute('aria-expanded') === 'true';
+    card.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+  }
+</script>
+</body>
+</html>

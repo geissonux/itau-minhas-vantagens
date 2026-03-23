@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Claude_Preview__preview_start",
+      "Bash(xargs kill:*)",
+      "mcp__29fb1b74-905c-4b54-96bf-92df38252b7d__deploy_to_vercel",
+      "Bash(npx vercel:*)"
+    ]
+  }
+}
