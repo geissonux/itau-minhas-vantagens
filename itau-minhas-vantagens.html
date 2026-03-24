@@ -8,7 +8,7 @@
     /* ── Reset ─────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #c5cace;
+      background: #eaeef1;
       display: flex;
       justify-content: center;
       font-family: 'Itau Display', Arial, sans-serif;
@@ -23,6 +23,80 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      position: relative;   /* contexto para a fullscreen */
+    }
+
+    /* ── Fullscreen orange overlay ───────────────────────── */
+    .nivel-fullscreen {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #ff6200;
+      border: 1px solid #eaeef1;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      -webkit-clip-path: inset(50% 50% 50% 50%);
+      clip-path: inset(50% 50% 50% 50%);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    .nivel-fullscreen.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* botão X flutuante no canto superior direito */
+    .fs-topbar {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+    }
+    .fs-close-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.2s;
+    }
+    .fs-close-btn:active { background: rgba(255,255,255,0.35); }
+
+    /* área rolável da fullscreen — padding definido via JS para alinhar com o card */
+    .fs-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .fs-icon-row { margin-bottom: 12px; }
+    /* fs-title-text herda o mesmo estilo do nivel-title-text */
+    .fs-title-text {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 24px;
+    }
+    .fs-subtitle {
+      font-size: 14px;
+      font-weight: 400;
+      color: #fff;
+      line-height: 18px;
+      letter-spacing: 0.28px;
+      margin-bottom: 24px;
+    }
+    .fs-benefits {
+      display: flex;
+      flex-direction: column;
     }
 
     /* ── Nav ────────────────────────────────────────────── */
@@ -43,11 +117,40 @@
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 12px 24px 40px;
+      padding: 24px 24px 40px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 24px;
+    }
+
+    /* ── Entrance wrapper (pushes content down) ─────────── */
+    .nivel-reveal {
+      width: 312px;
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.6s cubic-bezier(0.34, 1.15, 0.64, 1);
+    }
+    .nivel-reveal.active {
+      grid-template-rows: 1fr;
+    }
+    .nivel-reveal-inner {
+      overflow: visible;
+      padding-top: 10px;
+      margin-top: -10px;
+    }
+
+    /* ── Floating wrapper ───────────────────────────────── */
+    @keyframes cardFloat {
+      0%   { transform: translateY(0px); }
+      50%  { transform: translateY(-8px); }
+      100% { transform: translateY(0px); }
+    }
+    .nivel-float-wrap {
+      /* no float by default */
+    }
+    .nivel-float-wrap.do-float {
+      animation: cardFloat 3s ease-in-out infinite;
     }
 
     /* ── Orange level card ──────────────────────────────── */
@@ -59,12 +162,45 @@
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      /* entrance zoom state */
+      opacity: 0;
+      transform: scale(1.1) translateY(-10px);
+      transform-origin: top center;
+      transition: opacity 0.5s ease, transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .nivel-card.card-visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    /* ── Typewriter cursor ───────────────────────────────── */
+    .tw-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 20px;
+      background: rgba(255,255,255,0.85);
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: twBlink 0.65s step-end infinite;
+    }
+    @keyframes twBlink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    /* ── Confetti canvas ─────────────────────────────────── */
+    #confettiCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9999;
     }
 
     /* header row: text + chevron */
     .nivel-header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       width: 100%;
     }
@@ -73,15 +209,26 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 0;
     }
 
     /* icon row: badge + 2 avatar circles */
     .icon-row {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       padding-right: 6px;
-      margin-bottom: 1px;
+      margin-bottom: 12px; /* 12px entre ícones e título */
+    }
+    .nivel-title-row { margin-bottom: 3px; } /* 3px entre título e subtítulo */
+
+    /* barra separadora entre badge 6 e ícones de avatar */
+    .icon-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(255,255,255,0.5);
+      margin-left: 12px;
+      margin-right: 8px;
+      flex-shrink: 0;
     }
     .badge-wrap {
       display: inline-grid;
@@ -90,7 +237,7 @@
       place-items: start;
       position: relative;
       margin-right: -6px;
-      z-index: 3;
+      z-index: 1;
     }
     .badge-img-layer {
       grid-column: 1; grid-row: 1;
@@ -127,7 +274,12 @@
     }
     .ellipse-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .nivel-title {
+    .nivel-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nivel-title-text {
       font-size: 20px;
       font-weight: 700;
       color: #fff;
@@ -149,15 +301,9 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      margin-top: 3px;
     }
     .chevron svg {
       display: block;
-      transition: transform 0.3s ease;
-      transform: rotate(90deg); /* collapsed → points down */
-    }
-    .nivel-card[aria-expanded="true"] .chevron svg {
-      transform: rotate(-90deg); /* expanded → points up */
     }
 
     /* ── Expanded benefits panel ─────────────────────────── */
@@ -374,6 +520,7 @@
     /* ── Footer ──────────────────────────────────────────── */
     .footer { width: 312px; }
     .footer p { font-size: 12px; font-weight: 400; color: #717686; line-height: 16px; letter-spacing: 0.24px; }
+
   </style>
 </head>
 <body>
@@ -390,33 +537,44 @@
   <!-- ── Content ── -->
   <div class="content">
 
+    <!-- ── Minhas Vantagens title ── -->
+    <div class="section-title" style="width:312px;">
+      <div class="section-label">Minhas Vantagens</div>
+      <div class="section-heading">Escolha novos benefícios todo mês</div>
+    </div>
+
     <!-- ── Nível 6 Card ── -->
-    <div class="nivel-card" id="nivelCard" aria-expanded="true" onclick="toggleNivel()">
+    <div class="nivel-reveal" id="nivelReveal">
+    <div class="nivel-reveal-inner">
+    <div class="nivel-float-wrap" id="nivelFloatWrap">
+    <div class="nivel-card" id="nivelCard" aria-expanded="false" onclick="toggleNivel()">
 
       <!-- Header -->
       <div class="nivel-header">
         <div class="nivel-text">
 
-          <!-- Badge row -->
+          <!-- Ícones: badge 6 | barra | carrinho + Forbes -->
           <div class="icon-row">
-            <!-- Level badge (mask + fill) -->
             <div class="badge-wrap" style="--badge-mask: url('https://www.figma.com/api/mcp/asset/dc71cf32-b77f-47d3-b7a2-f08c3c5647c0');">
               <div class="badge-img-layer">
                 <img src="https://www.figma.com/api/mcp/asset/c68faf5a-f1eb-48ac-afcc-b80ae222b55d" alt="" />
               </div>
               <div class="badge-num">6</div>
             </div>
-            <!-- Ellipse avatars -->
+            <div class="icon-divider"></div>
             <div class="ellipse-avatar" style="z-index:2;">
               <img src="https://www.figma.com/api/mcp/asset/cb19c860-b60e-4eaf-806e-a0c8ad61d9e3" alt="" />
             </div>
-            <div class="ellipse-avatar" style="z-index:1;">
+            <div class="ellipse-avatar" style="z-index:3;">
               <img src="https://www.figma.com/api/mcp/asset/5158ff7e-13b7-454c-b106-6b85b2234bcd" alt="" />
             </div>
           </div>
 
-          <div class="nivel-title">Você alcançou o Nível 6!</div>
-          <div class="nivel-subtitle">Benefícios extras exclusivos liberados para você, clique aqui e confira.</div>
+          <!-- Título sem badge -->
+          <div class="nivel-title-row">
+            <div class="nivel-title-text"></div>
+          </div>
+          <div class="nivel-subtitle"></div>
         </div>
 
         <!-- Chevron (SVG inline — vetorial) -->
@@ -473,13 +631,12 @@
         </div>
       </div>
     </div><!-- /nivel-card -->
+    </div><!-- /nivel-float-wrap -->
+    </div><!-- /nivel-reveal-inner -->
+    </div><!-- /nivel-reveal -->
 
     <!-- ── Minhas Vantagens ── -->
     <div class="cards-section">
-      <div class="section-title">
-        <div class="section-label">Minhas Vantagens</div>
-        <div class="section-heading">Escolha novos benefícios todo mês</div>
-      </div>
 
       <!-- Uber -->
       <div class="list-card">
@@ -608,14 +765,332 @@
     </div>
 
   </div><!-- /content -->
+
+  <!-- ── Fullscreen orange overlay ── -->
+  <div class="nivel-fullscreen" id="nivelFullscreen">
+
+    <!-- Top bar com X -->
+    <div class="fs-topbar">
+      <button class="fs-close-btn" onclick="closeFullscreen()" aria-label="Fechar">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1 1L13 13M13 1L1 13" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Conteúdo rolável -->
+    <div class="fs-body">
+
+      <!-- Header com largura espelhada do card (definida via JS) -->
+      <div class="fs-header-content" id="fsHeaderContent">
+
+        <!-- Ícones: badge 6 | barra | carrinho + Forbes -->
+        <div class="icon-row fs-icon-row">
+          <div class="badge-wrap" style="--badge-mask: url('https://www.figma.com/api/mcp/asset/dc71cf32-b77f-47d3-b7a2-f08c3c5647c0');">
+            <div class="badge-img-layer">
+              <img src="https://www.figma.com/api/mcp/asset/c68faf5a-f1eb-48ac-afcc-b80ae222b55d" alt="" />
+            </div>
+            <div class="badge-num">6</div>
+          </div>
+          <div class="icon-divider"></div>
+          <div class="ellipse-avatar" style="z-index:2;">
+            <img src="https://www.figma.com/api/mcp/asset/cb19c860-b60e-4eaf-806e-a0c8ad61d9e3" alt="" />
+          </div>
+          <div class="ellipse-avatar" style="z-index:3;">
+            <img src="https://www.figma.com/api/mcp/asset/5158ff7e-13b7-454c-b106-6b85b2234bcd" alt="" />
+          </div>
+        </div>
+
+        <!-- Título sem badge -->
+        <div class="nivel-title-row">
+          <div class="fs-title-text">Experiência aprimorada</div>
+        </div>
+        <div class="fs-subtitle">Benefícios extras e exclusivos liberados para você!</div>
+
+      </div>
+
+      <!-- Benefícios -->
+      <div class="fs-benefits">
+
+        <!-- Grand Cru -->
+        <div class="benefit-card">
+          <div class="benefit-avatar">
+            <img src="https://www.figma.com/api/mcp/asset/e0f61265-199d-4d03-a118-b23b84da5441" alt="Grand Cru" />
+          </div>
+          <div class="benefit-info">
+            <div class="benefit-name">Grand Cru</div>
+            <div class="benefit-desc">R$400 reais de crédito e frete grátis para degustar vinhos Grand Cru no Itaú Shop</div>
+          </div>
+          <div class="card-arrow">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none"><path d="M1 1L5 5L1 9" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+
+        <!-- ou -->
+        <div class="ou-orange">
+          <div class="ou-badge-orange"><span>ou</span></div>
+        </div>
+
+        <!-- Revista Forbes -->
+        <div class="benefit-card">
+          <div class="benefit-avatar">
+            <img src="https://www.figma.com/api/mcp/asset/cecbed45-ac21-4c2c-bc9b-fac27f711a0d" alt="Revista Forbes" />
+          </div>
+          <div class="benefit-info">
+            <div class="benefit-name">Revista Forbes</div>
+            <div class="benefit-desc">Um ano de Revista Forbes para inspirar suas próximas conquistas</div>
+          </div>
+          <div class="card-arrow">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none"><path d="M1 1L5 5L1 9" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+
+      </div><!-- /fs-benefits -->
+    </div><!-- /fs-body -->
+  </div><!-- /nivel-fullscreen -->
+
 </div><!-- /screen -->
 
+<canvas id="confettiCanvas"></canvas>
+
 <script>
+  /* ── Abre fullscreen com zoom a partir do card ── */
   function toggleNivel() {
+    var fs   = document.getElementById('nivelFullscreen');
     var card = document.getElementById('nivelCard');
-    var isOpen = card.getAttribute('aria-expanded') === 'true';
-    card.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+    var cr   = card.getBoundingClientRect();
+
+    /* usa Math.ceil para evitar sub-pixels que vazam no Safari */
+    var t = Math.max(0, Math.ceil(cr.top));
+    var r = Math.max(0, Math.ceil(window.innerWidth  - cr.right));
+    var b = Math.max(0, Math.ceil(window.innerHeight - cr.bottom));
+    var l = Math.max(0, Math.ceil(cr.left));
+
+    /* alinha o conteúdo do fs-body na mesma posição exata do conteúdo do card */
+    var fsBody = fs.querySelector('.fs-body');
+    var CARD_PAD = 24;
+    fsBody.style.paddingTop    = (Math.ceil(cr.top) + CARD_PAD) + 'px';
+    fsBody.style.paddingLeft   = (Math.ceil(cr.left) + CARD_PAD) + 'px';
+    fsBody.style.paddingRight  = (Math.ceil(window.innerWidth - cr.right) + CARD_PAD) + 'px';
+    fsBody.style.paddingBottom = '48px';
+
+    /* limita a largura do header ao mesmo que .nivel-text para evitar reflow de texto */
+    var nivelTextEl = card.querySelector('.nivel-text');
+    var textWidth   = Math.round(nivelTextEl.getBoundingClientRect().width);
+    document.getElementById('fsHeaderContent').style.maxWidth = textWidth + 'px';
+
+    /* aplica clip inicial + visibilidade de forma atômica via cssText
+       para evitar o frame em branco que o Safari renderiza entre propriedades */
+    var initClip = 'inset(' + t + 'px ' + r + 'px ' + b + 'px ' + l + 'px round 12px)';
+    fs.style.cssText = [
+      'transition:none',
+      'opacity:1',
+      'visibility:visible',
+      'pointer-events:auto',
+      '-webkit-clip-path:' + initClip,
+      'clip-path:' + initClip,
+      '-webkit-backface-visibility:hidden',
+      'backface-visibility:hidden'
+    ].join(';') + ';';
+    fs.classList.add('open');
+
+    /* dois frames depois: anima até cobrir a tela toda + dispara confete */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var easing = '0.5s cubic-bezier(0.34, 1.05, 0.64, 1)';
+        fs.style.transition     = '-webkit-clip-path ' + easing + ', clip-path ' + easing;
+        fs.style.webkitClipPath = 'inset(0px 0px 0px 0px round 0px)';
+        fs.style.clipPath       = 'inset(0px 0px 0px 0px round 0px)';
+        setTimeout(launchConfetti, 300);
+      });
+    });
   }
+
+  /* ── Fecha fullscreen recolhendo de volta ao card ── */
+  function closeFullscreen() {
+    var fs   = document.getElementById('nivelFullscreen');
+    var card = document.getElementById('nivelCard');
+    var cr   = card.getBoundingClientRect();
+
+    /* anima clip-path de volta ao tamanho do card + fade-out simultâneos
+       → ao final, o elemento já está clipado no card (sem stripe visível em nenhum ponto) */
+    var t = Math.max(0, Math.ceil(cr.top));
+    var r = Math.max(0, Math.ceil(window.innerWidth  - cr.right));
+    var b = Math.max(0, Math.ceil(window.innerHeight - cr.bottom));
+    var l = Math.max(0, Math.ceil(cr.left));
+    var closeClip = 'inset(' + t + 'px ' + r + 'px ' + b + 'px ' + l + 'px round 12px)';
+
+    var easing = '0.35s ease-in';
+    fs.style.transition     = '-webkit-clip-path ' + easing + ', clip-path ' + easing + ', opacity ' + easing;
+    fs.style.webkitClipPath = closeClip;
+    fs.style.clipPath       = closeClip;
+    fs.style.opacity        = '0';
+
+    setTimeout(function () {
+      /* após animação: esconde atomicamente — elemento já clipado, sem risco de stripe */
+      fs.style.cssText = [
+        'transition:none',
+        'opacity:0',
+        'visibility:hidden',
+        'pointer-events:none',
+        '-webkit-clip-path:inset(50% 50% 50% 50%)',
+        'clip-path:inset(50% 50% 50% 50%)',
+        '-webkit-backface-visibility:hidden',
+        'backface-visibility:hidden'
+      ].join(';') + ';';
+      fs.classList.remove('open');
+    }, 400);
+  }
+
+  /* ── Entrance sequence ── */
+  window.addEventListener('DOMContentLoaded', function () {
+    var reveal    = document.getElementById('nivelReveal');
+    var card      = document.getElementById('nivelCard');
+    var floatWrap = document.getElementById('nivelFloatWrap');
+
+    // Step 1 — after 500ms: expand wrapper height (pushes content below)
+    setTimeout(function () {
+      reveal.classList.add('active');
+
+      // Step 2 — 180ms later: card zooms in + float + confetti
+      setTimeout(function () {
+        card.classList.add('card-visible');
+        floatWrap.classList.add('do-float');
+        launchConfetti();
+
+        // Step 3 — after zoom settles: start title typewriter
+        setTimeout(startTitleTypewriter, 700);
+      }, 180);
+    }, 500);
+  });
+
+  /* ── Title typewriter ── */
+  function startTitleTypewriter() {
+    typeText(
+      document.querySelector('.nivel-title-text'),
+      'Experiência aprimorada',
+      62,
+      function () {
+        // After title done → type subtitle
+        setTimeout(startSubtitleTypewriter, 180);
+      }
+    );
+  }
+
+  /* ── Subtitle typewriter ── */
+  function startSubtitleTypewriter() {
+    typeText(
+      document.querySelector('.nivel-subtitle'),
+      'Benefícios extras e exclusivos liberados para você!',
+      28,
+      null
+    );
+  }
+
+  /* ── Generic typewriter helper ── */
+  function typeText(el, fullText, speed, onDone) {
+    el.textContent = '';
+    var cursor = document.createElement('span');
+    cursor.className = 'tw-cursor';
+    el.appendChild(cursor);
+
+    var i = 0;
+    var iv = setInterval(function () {
+      if (i < fullText.length) {
+        if (fullText[i] === '\n') {
+          el.insertBefore(document.createElement('br'), cursor);
+        } else {
+          el.insertBefore(document.createTextNode(fullText[i]), cursor);
+        }
+        i++;
+      } else {
+        clearInterval(iv);
+        setTimeout(function () {
+          cursor.remove();
+          if (onDone) onDone();
+        }, 300);
+      }
+    }, speed);
+  }
+
+  /* ── Confetti ── */
+  function launchConfetti() {
+    var canvas = document.getElementById('confettiCanvas');
+    var ctx    = canvas.getContext('2d');
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    var palette = ['#ff6200','#ff6200','#ff7a28','#ff8c40','#ffffff','#ffffff'];
+
+    /* shapes: rect or circle */
+    var particles = [];
+    for (var i = 0; i < 160; i++) {
+      var side = Math.random() < 0.5 ? 'left' : 'right';
+      particles.push({
+        x:        side === 'left'
+                    ? Math.random() * canvas.width * 0.5
+                    : canvas.width * 0.5 + Math.random() * canvas.width * 0.5,
+        y:        -20 - Math.random() * 140,
+        w:        5 + Math.random() * 9,
+        h:        8 + Math.random() * 8,
+        color:    palette[Math.floor(Math.random() * palette.length)],
+        rot:      Math.random() * Math.PI * 2,
+        rotV:     (Math.random() - 0.5) * 0.18,
+        vx:       (Math.random() - 0.5) * 2.5,
+        vy:       2.5 + Math.random() * 3.5,
+        circle:   Math.random() < 0.3,
+        alpha:    1
+      });
+    }
+
+    var t0       = performance.now();
+    var DURATION = 4200;
+
+    function frame(now) {
+      var elapsed = now - t0;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      var alive = false;
+      for (var j = 0; j < particles.length; j++) {
+        var p = particles[j];
+        if (p.y > canvas.height + 20) continue;
+        alive = true;
+
+        p.x   += p.vx;
+        p.y   += p.vy;
+        p.vy  += 0.055;                      // gravity
+        p.rot += p.rotV;
+
+        /* fade out last 1.2 s */
+        if (elapsed > DURATION - 1200) {
+          p.alpha = Math.max(0, 1 - (elapsed - (DURATION - 1200)) / 1200);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.circle) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        }
+        ctx.restore();
+      }
+
+      if (alive && elapsed < DURATION + 600) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
 </script>
 </body>
 </html>
